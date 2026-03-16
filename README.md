@@ -1,97 +1,93 @@
-This is a new [**React Native**](https://reactnative.dev) project, bootstrapped using [`@react-native-community/cli`](https://github.com/react-native-community/cli).
+# SKUNIVERSES Warehouse App
 
-# Getting Started
+Android mobile application for warehouse box label scanning and inventory management.
 
-> **Note**: Make sure you have completed the [Set Up Your Environment](https://reactnative.dev/docs/set-up-your-environment) guide before proceeding.
+## Features
 
-## Step 1: Start Metro
+- **Login** - Shared authentication with SKUNIVERSES web platform (username/password)
+- **Barcode Scanner** - Real-time Code128 barcode scanning using device camera
+- **Box Detail View** - View box contents including SKU, product image, UPC, and picking location
+- **Quantity Management** - Update box quantities with +/- controls or direct input
+- **Change History** - View complete audit trail of quantity changes per box
+- **Manual Search** - Search by Box Number, SKU, or UPC when scanning is not available
 
-First, you will need to run **Metro**, the JavaScript build tool for React Native.
+## Tech Stack
 
-To start the Metro dev server, run the following command from the root of your React Native project:
+- **React Native 0.84** (TypeScript)
+- **react-native-vision-camera** - Camera & barcode scanning
+- **Sa-Token** - Authentication (shared with web platform)
+- **Axios** - HTTP client with token interceptor
+- **AsyncStorage** - Token & credential persistence
 
-```sh
-# Using npm
-npm start
+## Architecture
 
-# OR using Yarn
-yarn start
+```
+src/
+├── api/
+│   ├── client.ts       # Axios instance + Sa-Token interceptor
+│   ├── auth.ts         # Login/logout API
+│   └── boxLabel.ts     # Box label CRUD operations
+├── screens/
+│   ├── LoginScreen.tsx  # Username/password login
+│   ├── ScannerScreen.tsx # Camera scanner + manual input
+│   └── BoxDetailScreen.tsx # Box info + quantity editor
+├── components/
+│   ├── QuantityEditor.tsx # +/- quantity controls
+│   └── SkuCard.tsx       # Product info card with image
+├── hooks/useAuth.ts     # Authentication state management
+├── storage/tokenStorage.ts # AsyncStorage wrapper
+├── types/index.ts       # TypeScript interfaces
+└── App.tsx              # Root component & navigation
 ```
 
-## Step 2: Build and run your app
+## Backend Endpoints
 
-With Metro running, open a new terminal window/pane from the root of your React Native project, and use one of the following commands to build and run your Android or iOS app:
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/auth/b/mobile/doLogin` | POST | Mobile login (plaintext password, SM3 hashed server-side) |
+| `/hde/boxlabel/smartLoad` | GET | Load box by number/SKU/UPC |
+| `/hde/boxlabel/updateQuantity` | POST | Update box quantity |
+| `/hde/boxlabel/logs` | GET | Get box change history |
+| `/hde/boxlabel/productImage` | GET | Get product main image URL |
 
-### Android
+## Build
 
-```sh
-# Using npm
-npm run android
+```bash
+# Install dependencies
+npm install
 
-# OR using Yarn
-yarn android
+# Bundle JS
+npx react-native bundle --platform android --dev false \
+  --entry-file index.js \
+  --bundle-output android/app/src/main/assets/index.android.bundle \
+  --assets-dest android/app/src/main/res/
+
+# Build release APK
+cd android && ./gradlew assembleRelease
+
+# APK output
+# android/app/build/outputs/apk/release/app-release.apk
 ```
 
-### iOS
+## Changelog
 
-For iOS, remember to install CocoaPods dependencies (this only needs to be run on first clone or after updating native deps).
+### v1.0.0 (2026-03-17)
+- Initial release
+- Login with SKUNIVERSES shared credentials
+- Camera barcode scanning (Code128, EAN-13, QR)
+- Box detail view with product image
+- Quantity editing (+/-, manual input)
+- Change history log
+- Manual search by Box#/SKU/UPC
+- Pull-to-refresh on box detail
+- App icon: SKUNIVERSES logo
 
-The first time you create a new project, run the Ruby bundler to install CocoaPods itself:
+### Backend Changes
+- Added `MobileAuthController.java` - Mobile login endpoint bypassing SM2 encryption
+- Added `productImage` endpoint to `HdeBoxLabelController`
+- Added `getProductMainImage()` to `HdeLocalInventoryMapper`
+- Updated `GlobalConfigure.java` to whitelist mobile login path
 
-```sh
-bundle install
-```
+## License
 
-Then, and every time you update your native dependencies, run:
-
-```sh
-bundle exec pod install
-```
-
-For more information, please visit [CocoaPods Getting Started guide](https://guides.cocoapods.org/using/getting-started.html).
-
-```sh
-# Using npm
-npm run ios
-
-# OR using Yarn
-yarn ios
-```
-
-If everything is set up correctly, you should see your new app running in the Android Emulator, iOS Simulator, or your connected device.
-
-This is one way to run your app — you can also build it directly from Android Studio or Xcode.
-
-## Step 3: Modify your app
-
-Now that you have successfully run the app, let's make changes!
-
-Open `App.tsx` in your text editor of choice and make some changes. When you save, your app will automatically update and reflect these changes — this is powered by [Fast Refresh](https://reactnative.dev/docs/fast-refresh).
-
-When you want to forcefully reload, for example to reset the state of your app, you can perform a full reload:
-
-- **Android**: Press the <kbd>R</kbd> key twice or select **"Reload"** from the **Dev Menu**, accessed via <kbd>Ctrl</kbd> + <kbd>M</kbd> (Windows/Linux) or <kbd>Cmd ⌘</kbd> + <kbd>M</kbd> (macOS).
-- **iOS**: Press <kbd>R</kbd> in iOS Simulator.
-
-## Congratulations! :tada:
-
-You've successfully run and modified your React Native App. :partying_face:
-
-### Now what?
-
-- If you want to add this new React Native code to an existing application, check out the [Integration guide](https://reactnative.dev/docs/integration-with-existing-apps).
-- If you're curious to learn more about React Native, check out the [docs](https://reactnative.dev/docs/getting-started).
-
-# Troubleshooting
-
-If you're having issues getting the above steps to work, see the [Troubleshooting](https://reactnative.dev/docs/troubleshooting) page.
-
-# Learn More
-
-To learn more about React Native, take a look at the following resources:
-
-- [React Native Website](https://reactnative.dev) - learn more about React Native.
-- [Getting Started](https://reactnative.dev/docs/environment-setup) - an **overview** of React Native and how setup your environment.
-- [Learn the Basics](https://reactnative.dev/docs/getting-started) - a **guided tour** of the React Native **basics**.
-- [Blog](https://reactnative.dev/blog) - read the latest official React Native **Blog** posts.
-- [`@facebook/react-native`](https://github.com/facebook/react-native) - the Open Source; GitHub **repository** for React Native.
+Private - SKUNIVERSES Internal Use
