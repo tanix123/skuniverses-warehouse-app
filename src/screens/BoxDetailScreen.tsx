@@ -1,11 +1,11 @@
-import React, {useState, useCallback} from 'react';
+import React, {useCallback, useState} from 'react';
 import {
-  View,
-  Text,
+  RefreshControl,
   ScrollView,
   StyleSheet,
+  Text,
   TouchableOpacity,
-  RefreshControl,
+  View,
 } from 'react-native';
 import SkuCard from '../components/SkuCard';
 import QuantityEditor from '../components/QuantityEditor';
@@ -18,6 +18,69 @@ interface Props {
   onBoxUpdated: (box: BoxLabelInfo) => void;
 }
 
+const formatValue = (value?: string | number | null, suffix = '') => {
+  if (value === null || value === undefined || value === '') {
+    return '-';
+  }
+  return `${value}${suffix}`;
+};
+
+const getStatusBadgeStyle = (status: string) => {
+  switch (status) {
+    case 'OPEN':
+      return styles.statusOpen;
+    case 'CLOSED':
+      return styles.statusClosed;
+    default:
+      return styles.statusDraft;
+  }
+};
+
+const getStatusTextStyle = (status: string) => {
+  switch (status) {
+    case 'OPEN':
+      return styles.statusOpenText;
+    case 'CLOSED':
+      return styles.statusClosedText;
+    default:
+      return styles.statusDraftText;
+  }
+};
+
+const getActionBadgeStyle = (action: string) => {
+  switch (action) {
+    case 'ADD':
+      return styles.actionAdd;
+    case 'REMOVE':
+      return styles.actionRemove;
+    default:
+      return styles.actionDefault;
+  }
+};
+
+const getActionTextStyle = (action: string) => {
+  switch (action) {
+    case 'ADD':
+      return styles.actionAddText;
+    case 'REMOVE':
+      return styles.actionRemoveText;
+    default:
+      return styles.actionDefaultText;
+  }
+};
+
+const getQtyChangeStyle = (qtyChange: number) =>
+  qtyChange > 0 ? styles.logQtyPositive : styles.logQtyNegative;
+
+function SpecRow({label, value}: {label: string; value: string}) {
+  return (
+    <View style={styles.specRow}>
+      <Text style={styles.specLabel}>{label}</Text>
+      <Text style={styles.specValue}>{value}</Text>
+    </View>
+  );
+}
+
 export default function BoxDetailScreen({box, onBack, onBoxUpdated}: Props) {
   const [refreshing, setRefreshing] = useState(false);
 
@@ -26,8 +89,8 @@ export default function BoxDetailScreen({box, onBack, onBoxUpdated}: Props) {
     try {
       const updated = await boxLabelApi.smartLoad(box.boxNumber);
       onBoxUpdated(updated);
-    } catch (_) {
-      // ignore
+    } catch {
+      // Keep the current box visible when refresh fails.
     }
     setRefreshing(false);
   }, [box.boxNumber, onBoxUpdated]);
@@ -37,29 +100,18 @@ export default function BoxDetailScreen({box, onBack, onBoxUpdated}: Props) {
     onBoxUpdated(updated);
   };
 
-  const getStatusStyle = (status: string) => {
-    switch (status) {
-      case 'OPEN':
-        return {bg: '#f6ffed', color: '#52c41a', border: '#b7eb8f'};
-      case 'CLOSED':
-        return {bg: '#fff2f0', color: '#ff4d4f', border: '#ffa39e'};
-      default:
-        return {bg: '#fffbe6', color: '#faad14', border: '#ffe58f'};
-    }
-  };
-
-  const statusStyle = getStatusStyle(box.status);
-
   return (
     <View style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-          <Text style={styles.backIcon}>{'←'}</Text>
+        <TouchableOpacity
+          onPress={onBack}
+          style={styles.backButton}
+          activeOpacity={0.82}>
+          <Text style={styles.backArrow}>{'<'}</Text>
           <Text style={styles.backText}>Back</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Box Detail</Text>
-        <View style={styles.headerPlaceholder} />
+        <View style={styles.headerSpacer} />
       </View>
 
       <ScrollView
@@ -68,26 +120,23 @@ export default function BoxDetailScreen({box, onBack, onBoxUpdated}: Props) {
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} />
         }>
-        {/* Box number + status */}
-        <View style={styles.boxHeader}>
-          <View style={styles.boxHeaderLeft}>
+        <View style={styles.boxBanner}>
+          <View style={styles.boxIdentity}>
+            <Text style={styles.boxLabel}>Box Number</Text>
             <Text style={styles.boxNumber}>{box.boxNumber}</Text>
-            <View style={styles.areaTag}>
-              <Text style={styles.areaTagText}>{box.area || 'HDE'}</Text>
-            </View>
           </View>
-          <View
-            style={[
-              styles.statusBadge,
-              {backgroundColor: statusStyle.bg, borderColor: statusStyle.border},
-            ]}>
-            <Text style={[styles.statusText, {color: statusStyle.color}]}>
-              {box.status}
-            </Text>
+          <View style={styles.badgeGroup}>
+            <View style={styles.areaBadge}>
+              <Text style={styles.areaText}>{box.area || 'HDE'}</Text>
+            </View>
+            <View style={[styles.statusBadge, getStatusBadgeStyle(box.status)]}>
+              <Text style={[styles.statusText, getStatusTextStyle(box.status)]}>
+                {box.status}
+              </Text>
+            </View>
           </View>
         </View>
 
-        {/* Product info */}
         <SkuCard
           sku={box.sku}
           productName={box.productName}
@@ -96,84 +145,54 @@ export default function BoxDetailScreen({box, onBack, onBoxUpdated}: Props) {
           mainImageUrl={box.mainImageUrl}
         />
 
-        {/* Quantity editor */}
         <QuantityEditor
           currentQty={box.quantity}
           casePack={box.casePack}
           onUpdate={handleUpdateQuantity}
         />
 
-        {/* Box specs */}
-        {(box.boxDimension || box.caseWeightLbs) && (
-          <View style={styles.specsCard}>
-            <Text style={styles.sectionTitle}>Specifications</Text>
-            {box.boxDimension && (
-              <View style={styles.specRow}>
-                <Text style={styles.specLabel}>Dimension</Text>
-                <Text style={styles.specValue}>{box.boxDimension}</Text>
-              </View>
-            )}
-            {box.caseWeightLbs && (
-              <View style={styles.specRow}>
-                <Text style={styles.specLabel}>Weight</Text>
-                <Text style={styles.specValue}>{box.caseWeightLbs} lbs</Text>
-              </View>
-            )}
-          </View>
-        )}
+        <View style={styles.specPanel}>
+          <Text style={styles.sectionTitle}>Specifications</Text>
+          <SpecRow label="Dimension" value={formatValue(box.boxDimension)} />
+          <SpecRow
+            label="Weight"
+            value={formatValue(box.caseWeightLbs, ' lbs')}
+          />
+          <SpecRow label="Created" value={formatValue(box.createTime)} />
+        </View>
 
-        {/* Change logs */}
-        {box.logs && box.logs.length > 0 && (
-          <View style={styles.logsSection}>
+        {box.logs && box.logs.length > 0 ? (
+          <View style={styles.historySection}>
             <Text style={styles.sectionTitle}>Change History</Text>
-            {box.logs.map((log: BoxLabelLog, idx: number) => {
-              const actionColor =
-                log.action === 'ADD'
-                  ? '#52c41a'
-                  : log.action === 'REMOVE'
-                    ? '#ff4d4f'
-                    : '#1890ff';
-              const actionBg =
-                log.action === 'ADD'
-                  ? '#f6ffed'
-                  : log.action === 'REMOVE'
-                    ? '#fff2f0'
-                    : '#e6f7ff';
-              return (
-                <View key={log.id || idx} style={styles.logItem}>
-                  <View style={styles.logHeader}>
-                    <View
-                      style={[
-                        styles.logActionBadge,
-                        {backgroundColor: actionBg},
-                      ]}>
-                      <Text
-                        style={[styles.logActionText, {color: actionColor}]}>
-                        {log.action}
-                      </Text>
-                    </View>
-                    <Text style={styles.logTime}>{log.createTime}</Text>
-                  </View>
-                  <Text style={styles.logQty}>
-                    {log.qtyBefore} → {log.qtyAfter}{' '}
+            {box.logs.map((log: BoxLabelLog, idx: number) => (
+              <View key={log.id || idx} style={styles.logItem}>
+                <View style={styles.logHeader}>
+                  <View
+                    style={[styles.actionBadge, getActionBadgeStyle(log.action)]}>
                     <Text
-                      style={{
-                        color: log.qtyChange > 0 ? '#52c41a' : '#ff4d4f',
-                      }}>
-                      ({log.qtyChange > 0 ? '+' : ''}
-                      {log.qtyChange})
+                      style={[
+                        styles.actionText,
+                        getActionTextStyle(log.action),
+                      ]}>
+                      {log.action}
                     </Text>
-                  </Text>
-                  {log.remark && (
-                    <Text style={styles.logRemark}>{log.remark}</Text>
-                  )}
+                  </View>
+                  <Text style={styles.logTime}>{log.createTime}</Text>
                 </View>
-              );
-            })}
+                <Text style={styles.logQty}>
+                  {log.qtyBefore} {'->'} {log.qtyAfter}{' '}
+                  <Text style={getQtyChangeStyle(log.qtyChange)}>
+                    ({log.qtyChange > 0 ? '+' : ''}
+                    {log.qtyChange})
+                  </Text>
+                </Text>
+                {log.remark ? (
+                  <Text style={styles.logRemark}>{log.remark}</Text>
+                ) : null}
+              </View>
+            ))}
           </View>
-        )}
-
-        <View style={{height: 30}} />
+        ) : null}
       </ScrollView>
     </View>
   );
@@ -182,160 +201,223 @@ export default function BoxDetailScreen({box, onBack, onBoxUpdated}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#f0f2f5',
+    backgroundColor: '#f5f7fb',
   },
   header: {
+    height: 74,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    backgroundColor: '#101820',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingTop: 14,
-    paddingBottom: 12,
-    backgroundColor: '#1890ff',
   },
-  backBtn: {
+  backButton: {
+    width: 86,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 4,
-    paddingRight: 8,
   },
-  backIcon: {
-    color: '#fff',
-    fontSize: 20,
-    marginRight: 4,
+  backArrow: {
+    color: '#ffffff',
+    fontSize: 24,
+    fontWeight: '900',
+    marginRight: 6,
   },
   backText: {
-    color: '#fff',
-    fontSize: 16,
+    color: '#ffffff',
+    fontSize: 15,
+    fontWeight: '800',
   },
   headerTitle: {
-    color: '#fff',
+    color: '#ffffff',
     fontSize: 18,
-    fontWeight: '700',
+    fontWeight: '900',
   },
-  headerPlaceholder: {
-    width: 60,
+  headerSpacer: {
+    width: 86,
   },
   scroll: {
     flex: 1,
   },
   scrollContent: {
     padding: 16,
+    paddingBottom: 32,
   },
-  boxHeader: {
+  boxBanner: {
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#e1e7ef',
+    marginBottom: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
+    gap: 12,
   },
-  boxHeaderLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  boxIdentity: {
+    flex: 1,
+  },
+  boxLabel: {
+    color: '#7c8798',
+    fontSize: 11,
+    fontWeight: '900',
+    textTransform: 'uppercase',
   },
   boxNumber: {
-    fontSize: 22,
-    fontWeight: '700',
-    color: '#333',
+    color: '#101820',
+    fontSize: 25,
+    fontWeight: '900',
+    marginTop: 4,
   },
-  areaTag: {
-    backgroundColor: '#e6f7ff',
-    borderRadius: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    marginLeft: 10,
-    borderWidth: 1,
-    borderColor: '#91d5ff',
+  badgeGroup: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 8,
   },
-  areaTagText: {
+  areaBadge: {
+    borderRadius: 6,
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    backgroundColor: '#eaf2ff',
+  },
+  areaText: {
+    color: '#1463ff',
     fontSize: 12,
-    color: '#1890ff',
-    fontWeight: '500',
+    fontWeight: '900',
   },
   statusBadge: {
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
     borderWidth: 1,
   },
   statusText: {
-    fontSize: 13,
-    fontWeight: '600',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  statusOpen: {
+    backgroundColor: '#e8f8ef',
+    borderColor: '#bde8cf',
+  },
+  statusOpenText: {
+    color: '#0f7a4f',
+  },
+  statusClosed: {
+    backgroundColor: '#fff0f0',
+    borderColor: '#ffc9c9',
+  },
+  statusClosedText: {
+    color: '#c24141',
+  },
+  statusDraft: {
+    backgroundColor: '#fff7df',
+    borderColor: '#f4dd98',
+  },
+  statusDraftText: {
+    color: '#9a6500',
+  },
+  specPanel: {
+    marginTop: 12,
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#e1e7ef',
   },
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 12,
-  },
-  specsCard: {
-    backgroundColor: '#fff',
-    borderRadius: 12,
-    padding: 16,
-    marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 1},
-    shadowOpacity: 0.05,
-    shadowRadius: 4,
-    elevation: 2,
+    color: '#101820',
+    fontSize: 16,
+    fontWeight: '900',
+    marginBottom: 10,
   },
   specRow: {
+    minHeight: 42,
+    borderTopWidth: 1,
+    borderTopColor: '#eef2f7',
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 6,
-    borderBottomWidth: 1,
-    borderBottomColor: '#f5f5f5',
+    gap: 16,
   },
   specLabel: {
-    fontSize: 14,
-    color: '#8c8c8c',
+    color: '#64748b',
+    fontSize: 13,
+    fontWeight: '800',
   },
   specValue: {
-    fontSize: 14,
-    color: '#333',
-    fontWeight: '500',
+    color: '#101820',
+    fontSize: 13,
+    fontWeight: '800',
+    textAlign: 'right',
+    flex: 1,
   },
-  logsSection: {
-    marginTop: 12,
+  historySection: {
+    marginTop: 14,
   },
   logItem: {
-    backgroundColor: '#fff',
-    borderRadius: 10,
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
     padding: 14,
-    marginBottom: 8,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 1},
-    shadowOpacity: 0.05,
-    shadowRadius: 3,
-    elevation: 1,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#e1e7ef',
   },
   logHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 6,
+    gap: 12,
+    marginBottom: 8,
   },
-  logActionBadge: {
+  actionBadge: {
+    borderRadius: 6,
     paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
+    paddingVertical: 4,
   },
-  logActionText: {
-    fontSize: 12,
-    fontWeight: '600',
+  actionText: {
+    fontSize: 11,
+    fontWeight: '900',
+  },
+  actionAdd: {
+    backgroundColor: '#e8f8ef',
+  },
+  actionAddText: {
+    color: '#0f7a4f',
+  },
+  actionRemove: {
+    backgroundColor: '#fff0f0',
+  },
+  actionRemoveText: {
+    color: '#c24141',
+  },
+  actionDefault: {
+    backgroundColor: '#eaf2ff',
+  },
+  actionDefaultText: {
+    color: '#1463ff',
   },
   logTime: {
+    color: '#7c8798',
     fontSize: 12,
-    color: '#999',
+    fontWeight: '700',
   },
   logQty: {
+    color: '#101820',
     fontSize: 15,
-    color: '#333',
-    fontWeight: '500',
+    fontWeight: '900',
+  },
+  logQtyPositive: {
+    color: '#0f7a4f',
+  },
+  logQtyNegative: {
+    color: '#c24141',
   },
   logRemark: {
+    color: '#64748b',
     fontSize: 12,
-    color: '#8c8c8c',
-    marginTop: 4,
-    fontStyle: 'italic',
+    lineHeight: 18,
+    marginTop: 6,
+    fontWeight: '700',
   },
 });

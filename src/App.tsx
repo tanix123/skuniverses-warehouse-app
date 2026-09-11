@@ -1,51 +1,42 @@
 import React, {useState} from 'react';
 import {ActivityIndicator, View, StyleSheet} from 'react-native';
+import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {useAuth} from './hooks/useAuth';
 import LoginScreen from './screens/LoginScreen';
-import ScannerScreen from './screens/ScannerScreen';
-import BoxDetailScreen from './screens/BoxDetailScreen';
-import type {BoxLabelInfo} from './types';
-
-type Screen = 'scanner' | 'detail';
+import WorkspaceScreen from './screens/WorkspaceScreen';
 
 export default function App() {
   const {isLoggedIn, loading, login, logout} = useAuth();
-  const [currentScreen, setCurrentScreen] = useState<Screen>('scanner');
-  const [currentBox, setCurrentBox] = useState<BoxLabelInfo | null>(null);
+  const [sessionKey, setSessionKey] = useState(0);
 
   if (loading) {
     return (
-      <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#1890ff" />
-      </View>
+      <SafeAreaProvider>
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color="#ff6b35" />
+        </View>
+      </SafeAreaProvider>
     );
   }
 
   if (!isLoggedIn) {
-    return <LoginScreen onLogin={login} />;
-  }
-
-  if (currentScreen === 'detail' && currentBox) {
     return (
-      <BoxDetailScreen
-        box={currentBox}
-        onBack={() => {
-          setCurrentScreen('scanner');
-          setCurrentBox(null);
-        }}
-        onBoxUpdated={updated => setCurrentBox(updated)}
-      />
+      <SafeAreaProvider>
+        <LoginScreen onLogin={login} />
+      </SafeAreaProvider>
     );
   }
 
   return (
-    <ScannerScreen
-      onBoxLoaded={box => {
-        setCurrentBox(box);
-        setCurrentScreen('detail');
-      }}
-      onLogout={logout}
-    />
+    <SafeAreaProvider>
+      <WorkspaceScreen
+        key={sessionKey}
+        onLogout={async () => {
+          await logout();
+          setSessionKey(value => value + 1);
+        }}
+      />
+    </SafeAreaProvider>
   );
 }
 
@@ -54,6 +45,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#f0f2f5',
+    backgroundColor: '#eef1f5',
   },
 });

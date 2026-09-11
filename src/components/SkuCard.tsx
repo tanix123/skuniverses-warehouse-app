@@ -1,5 +1,5 @@
 import React from 'react';
-import {View, Text, Image, StyleSheet} from 'react-native';
+import {Image, StyleSheet, Text, View} from 'react-native';
 
 interface Props {
   sku: string;
@@ -8,6 +8,8 @@ interface Props {
   pickingLocation: string;
   mainImageUrl?: string;
 }
+
+const formatValue = (value?: string | null) => value || '-';
 
 export default function SkuCard({
   sku,
@@ -18,34 +20,31 @@ export default function SkuCard({
 }: Props) {
   return (
     <View style={styles.container}>
-      <View style={styles.imageContainer}>
+      <View style={styles.imageFrame}>
         {mainImageUrl ? (
           <Image
             source={{uri: mainImageUrl}}
             style={styles.image}
-            resizeMode="contain"
+            resizeMode="cover"
           />
         ) : (
-          <View style={styles.placeholder}>
-            <Text style={styles.placeholderText}>No Image</Text>
-          </View>
+          <Text style={styles.imageText}>No Image</Text>
         )}
       </View>
 
-      <View style={styles.infoContainer}>
-        <Text style={styles.sku} numberOfLines={1}>
-          {sku}
-        </Text>
-        <Text style={styles.productName} numberOfLines={2}>
-          {productName || 'N/A'}
-        </Text>
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>UPC:</Text>
-          <Text style={styles.metaValue}>{upc || 'N/A'}</Text>
-        </View>
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>Location:</Text>
-          <Text style={styles.metaValue}>{pickingLocation || 'N/A'}</Text>
+      <View style={styles.content}>
+        <Text style={styles.sku}>{sku}</Text>
+        <Text style={styles.productName}>{productName}</Text>
+
+        <View style={styles.metaGrid}>
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>UPC</Text>
+            <Text style={styles.metaValue}>{formatValue(upc)}</Text>
+          </View>
+          <View style={styles.metaItem}>
+            <Text style={styles.metaLabel}>Location</Text>
+            <Text style={styles.metaValue}>{formatValue(pickingLocation)}</Text>
+          </View>
         </View>
       </View>
     </View>
@@ -54,67 +53,72 @@ export default function SkuCard({
 
 const styles = StyleSheet.create({
   container: {
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
+    padding: 14,
     flexDirection: 'row',
-    backgroundColor: '#fff',
-    borderRadius: 10,
-    padding: 12,
-    marginVertical: 8,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 1},
-    shadowOpacity: 0.08,
-    shadowRadius: 4,
+    borderWidth: 1,
+    borderColor: '#e1e7ef',
+    shadowColor: '#243044',
+    shadowOffset: {width: 0, height: 3},
+    shadowOpacity: 0.07,
+    shadowRadius: 10,
     elevation: 2,
   },
-  imageContainer: {
-    width: 100,
-    height: 100,
+  imageFrame: {
+    width: 112,
+    height: 112,
     borderRadius: 8,
+    backgroundColor: '#edf2f7',
     overflow: 'hidden',
-    backgroundColor: '#f5f5f5',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   image: {
     width: '100%',
     height: '100%',
   },
-  placeholder: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f0f0f0',
-  },
-  placeholderText: {
-    color: '#bbb',
+  imageText: {
+    color: '#94a3b8',
     fontSize: 12,
+    fontWeight: '800',
   },
-  infoContainer: {
+  content: {
     flex: 1,
-    marginLeft: 12,
-    justifyContent: 'center',
+    marginLeft: 14,
   },
   sku: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1890ff',
-    marginBottom: 4,
+    color: '#101820',
+    fontSize: 22,
+    fontWeight: '900',
   },
   productName: {
-    fontSize: 13,
-    color: '#555',
-    marginBottom: 8,
-    lineHeight: 18,
+    color: '#334155',
+    fontSize: 14,
+    fontWeight: '700',
+    lineHeight: 20,
+    marginTop: 6,
   },
-  metaRow: {
+  metaGrid: {
+    marginTop: 12,
+    gap: 8,
+  },
+  metaItem: {
     flexDirection: 'row',
-    marginBottom: 2,
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
   },
   metaLabel: {
+    color: '#7c8798',
     fontSize: 12,
-    color: '#999',
-    width: 65,
+    fontWeight: '900',
   },
   metaValue: {
-    fontSize: 12,
-    color: '#333',
     flex: 1,
+    color: '#101820',
+    fontSize: 12,
+    fontWeight: '800',
+    textAlign: 'right',
   },
 });

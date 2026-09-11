@@ -1,21 +1,25 @@
-import React, {useState, useEffect} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  StatusBar,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Image,
-  StatusBar,
+  View,
 } from 'react-native';
 import {tokenStorage} from '../storage/tokenStorage';
 
 interface Props {
-  onLogin: (account: string, password: string, remember: boolean) => Promise<void>;
+  onLogin: (
+    account: string,
+    password: string,
+    remember: boolean,
+  ) => Promise<void>;
 }
 
 export default function LoginScreen({onLogin}: Props) {
@@ -38,16 +42,16 @@ export default function LoginScreen({onLogin}: Props) {
 
   const handleLogin = async () => {
     if (!account.trim() || !password.trim()) {
-      Alert.alert('Error', 'Please enter account and password');
+      Alert.alert('Login', 'Please enter account and password');
       return;
     }
+
     setLoading(true);
     try {
       await onLogin(account.trim(), password.trim(), remember);
     } catch (error: any) {
-      const msg =
-        error.response?.data?.msg || error.message || 'Login failed';
-      Alert.alert('Login Failed', msg);
+      const msg = error.response?.data?.msg || error.message || 'Login failed';
+      Alert.alert('Login failed', msg);
     } finally {
       setLoading(false);
     }
@@ -57,78 +61,84 @@ export default function LoginScreen({onLogin}: Props) {
     <KeyboardAvoidingView
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <StatusBar barStyle="dark-content" backgroundColor="#f0f2f5" />
+      <StatusBar barStyle="light-content" backgroundColor="#101820" />
 
-      <View style={styles.logoSection}>
-        <View style={styles.logoContainer}>
-          <Image
-            source={require('../../assets/logo.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+      <View style={styles.hero}>
+        <View style={styles.brandRow}>
+          <View style={styles.logoFrame}>
+            <Image
+              source={require('../../assets/logo.png')}
+              style={styles.logo}
+              resizeMode="contain"
+            />
+          </View>
+          <View style={styles.brandText}>
+            <Text style={styles.kicker}>SKUNIVERSES WMS</Text>
+            <Text style={styles.title}>Warehouse Inventory</Text>
+          </View>
         </View>
-        <Text style={styles.appName}>SKUNIVERSES</Text>
-        <Text style={styles.subtitle}>Warehouse Box Label Scanner</Text>
+
+        <View style={styles.heroStat}>
+          <Text style={styles.heroStatLabel}>HDE</Text>
+          <Text style={styles.heroStatValue}>Inventory</Text>
+        </View>
       </View>
 
-      <View style={styles.card}>
+      <View style={styles.formPanel}>
+        <Text style={styles.panelTitle}>Operator Login</Text>
+
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Account</Text>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputIcon}>👤</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter your account"
-              placeholderTextColor="#bfbfbf"
-              value={account}
-              onChangeText={setAccount}
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
+          <Text style={styles.label}>Account</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Account"
+            placeholderTextColor="#8b95a5"
+            value={account}
+            onChangeText={setAccount}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="next"
+          />
         </View>
 
         <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Password</Text>
-          <View style={styles.inputWrapper}>
-            <Text style={styles.inputIcon}>🔒</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="Enter your password"
-              placeholderTextColor="#bfbfbf"
-              value={password}
-              onChangeText={setPassword}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-            />
-          </View>
+          <Text style={styles.label}>Password</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Password"
+            placeholderTextColor="#8b95a5"
+            value={password}
+            onChangeText={setPassword}
+            secureTextEntry
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="done"
+            onSubmitEditing={handleLogin}
+          />
         </View>
 
         <TouchableOpacity
           style={styles.rememberRow}
-          onPress={() => setRemember(!remember)}>
-          <View
-            style={[styles.checkbox, remember && styles.checkboxChecked]}>
-            {remember && <Text style={styles.checkmark}>✓</Text>}
+          onPress={() => setRemember(!remember)}
+          activeOpacity={0.82}>
+          <View style={[styles.checkbox, remember && styles.checkboxActive]}>
+            {remember ? <View style={styles.checkboxDot} /> : null}
           </View>
-          <Text style={styles.rememberText}>Remember credentials</Text>
+          <Text style={styles.rememberText}>Remember account</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
-          style={[styles.button, loading && styles.buttonDisabled]}
+          style={[styles.loginButton, loading && styles.loginButtonDisabled]}
           onPress={handleLogin}
           disabled={loading}
-          activeOpacity={0.8}>
+          activeOpacity={0.86}>
           {loading ? (
-            <ActivityIndicator color="#fff" />
+            <ActivityIndicator color="#ffffff" />
           ) : (
-            <Text style={styles.buttonText}>Sign In</Text>
+            <Text style={styles.loginText}>Open Inventory</Text>
           )}
         </TouchableOpacity>
       </View>
-
-      <Text style={styles.footer}>Powered by SKUNIVERSES</Text>
     </KeyboardAvoidingView>
   );
 }
@@ -136,135 +146,152 @@ export default function LoginScreen({onLogin}: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#f0f2f5',
-    padding: 24,
+    backgroundColor: '#eef1f5',
   },
-  logoSection: {
-    alignItems: 'center',
-    marginBottom: 32,
+  hero: {
+    minHeight: 300,
+    backgroundColor: '#101820',
+    paddingHorizontal: 20,
+    paddingTop: 36,
+    paddingBottom: 58,
+    justifyContent: 'space-between',
   },
-  logoContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 20,
-    backgroundColor: '#fff',
-    justifyContent: 'center',
-    alignItems: 'center',
-    shadowColor: '#1890ff',
-    shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 8,
-    marginBottom: 16,
-  },
-  logo: {
-    width: 60,
-    height: 60,
-  },
-  appName: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: '#1890ff',
-    letterSpacing: 0.5,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: '#8c8c8c',
-    marginTop: 4,
-  },
-  card: {
-    width: '100%',
-    maxWidth: 400,
-    backgroundColor: '#fff',
-    borderRadius: 16,
-    padding: 28,
-    shadowColor: '#000',
-    shadowOffset: {width: 0, height: 4},
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 6,
-  },
-  inputGroup: {
-    marginBottom: 20,
-  },
-  inputLabel: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 8,
-  },
-  inputWrapper: {
+  brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#e8e8e8',
-    borderRadius: 10,
-    backgroundColor: '#fafafa',
-    paddingHorizontal: 12,
+    gap: 14,
   },
-  inputIcon: {
-    fontSize: 16,
-    marginRight: 8,
+  logoFrame: {
+    width: 66,
+    height: 66,
+    borderRadius: 8,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  logo: {
+    width: 46,
+    height: 46,
+  },
+  brandText: {
+    flex: 1,
+  },
+  kicker: {
+    color: '#6ee7c8',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  title: {
+    color: '#ffffff',
+    fontSize: 32,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+  heroStat: {
+    width: 156,
+    height: 86,
+    borderRadius: 8,
+    backgroundColor: '#1c2633',
+    borderWidth: 1,
+    borderColor: '#2b394a',
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+  },
+  heroStatLabel: {
+    color: '#ffb28f',
+    fontSize: 12,
+    fontWeight: '900',
+  },
+  heroStatValue: {
+    color: '#ffffff',
+    fontSize: 22,
+    fontWeight: '900',
+    marginTop: 4,
+  },
+  formPanel: {
+    marginHorizontal: 16,
+    marginTop: -38,
+    borderRadius: 8,
+    backgroundColor: '#ffffff',
+    padding: 18,
+    borderWidth: 1,
+    borderColor: '#dfe5ee',
+    shadowColor: '#101820',
+    shadowOffset: {width: 0, height: 10},
+    shadowOpacity: 0.14,
+    shadowRadius: 18,
+    elevation: 7,
+  },
+  panelTitle: {
+    color: '#101820',
+    fontSize: 22,
+    fontWeight: '900',
+    marginBottom: 16,
+  },
+  inputGroup: {
+    marginBottom: 14,
+  },
+  label: {
+    color: '#445066',
+    fontSize: 13,
+    fontWeight: '900',
+    marginBottom: 7,
   },
   input: {
-    flex: 1,
-    paddingVertical: 12,
-    fontSize: 15,
-    color: '#333',
+    height: 54,
+    borderWidth: 1,
+    borderColor: '#cfd8e4',
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    backgroundColor: '#f7f9fc',
+    color: '#101820',
+    fontSize: 16,
+    fontWeight: '800',
   },
   rememberRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 24,
+    minHeight: 42,
+    marginBottom: 14,
   },
   checkbox: {
-    width: 20,
-    height: 20,
-    borderWidth: 1.5,
-    borderColor: '#d9d9d9',
-    borderRadius: 4,
-    marginRight: 8,
-    justifyContent: 'center',
+    width: 22,
+    height: 22,
+    borderRadius: 6,
+    borderWidth: 2,
+    borderColor: '#c8d2df',
     alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 10,
   },
-  checkboxChecked: {
-    backgroundColor: '#1890ff',
-    borderColor: '#1890ff',
+  checkboxActive: {
+    backgroundColor: '#ff6b35',
+    borderColor: '#ff6b35',
   },
-  checkmark: {
-    color: '#fff',
-    fontSize: 12,
-    fontWeight: '700',
+  checkboxDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#ffffff',
   },
   rememberText: {
+    color: '#445066',
     fontSize: 14,
-    color: '#666',
+    fontWeight: '800',
   },
-  button: {
-    backgroundColor: '#1890ff',
-    borderRadius: 10,
-    padding: 15,
+  loginButton: {
+    height: 56,
+    borderRadius: 8,
+    backgroundColor: '#ff6b35',
     alignItems: 'center',
-    shadowColor: '#1890ff',
-    shadowOffset: {width: 0, height: 3},
-    shadowOpacity: 0.3,
-    shadowRadius: 6,
-    elevation: 4,
+    justifyContent: 'center',
   },
-  buttonDisabled: {
-    opacity: 0.6,
+  loginButtonDisabled: {
+    opacity: 0.65,
   },
-  buttonText: {
-    color: '#fff',
-    fontSize: 17,
-    fontWeight: '600',
-    letterSpacing: 0.5,
-  },
-  footer: {
-    marginTop: 32,
-    fontSize: 12,
-    color: '#bfbfbf',
+  loginText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '900',
   },
 });

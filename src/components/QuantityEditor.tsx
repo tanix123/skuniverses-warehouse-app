@@ -1,12 +1,12 @@
-import React, {useState} from 'react';
+import React, {useEffect, useState} from 'react';
 import {
-  View,
+  ActivityIndicator,
+  Alert,
+  StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  StyleSheet,
-  Alert,
-  ActivityIndicator,
+  View,
 } from 'react-native';
 
 interface Props {
@@ -19,21 +19,26 @@ export default function QuantityEditor({currentQty, casePack, onUpdate}: Props) 
   const [qty, setQty] = useState(String(currentQty));
   const [loading, setLoading] = useState(false);
 
+  useEffect(() => {
+    setQty(String(currentQty));
+  }, [currentQty]);
+
   const handleUpdate = async (newQty: number) => {
     if (newQty < 0) {
-      Alert.alert('Error', 'Quantity cannot be negative');
+      Alert.alert('Quantity', 'Quantity cannot be negative');
       return;
     }
-    if (newQty === currentQty) {
+    if (newQty === currentQty || loading) {
       return;
     }
+
     setLoading(true);
     try {
       await onUpdate(newQty);
       setQty(String(newQty));
     } catch (error: any) {
       const msg = error.response?.data?.msg || error.message || 'Update failed';
-      Alert.alert('Error', msg);
+      Alert.alert('Quantity', msg);
       setQty(String(currentQty));
     } finally {
       setLoading(false);
@@ -55,18 +60,20 @@ export default function QuantityEditor({currentQty, casePack, onUpdate}: Props) 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.label}>Quantity</Text>
-        {casePack > 0 && (
-          <Text style={styles.casePack}>Case Pack: {casePack}</Text>
-        )}
+        <View>
+          <Text style={styles.label}>Quantity</Text>
+          <Text style={styles.subLabel}>Case Pack {casePack || '-'}</Text>
+        </View>
+        {loading ? <ActivityIndicator color="#1463ff" /> : null}
       </View>
 
       <View style={styles.editorRow}>
         <TouchableOpacity
-          style={[styles.btn, styles.btnMinus]}
+          style={[styles.stepButton, styles.minusButton]}
           onPress={decrement}
-          disabled={loading || currentQty <= 0}>
-          <Text style={styles.btnText}>-</Text>
+          disabled={loading || currentQty <= 0}
+          activeOpacity={0.82}>
+          <Text style={styles.stepText}>-</Text>
         </TouchableOpacity>
 
         <TextInput
@@ -80,83 +87,86 @@ export default function QuantityEditor({currentQty, casePack, onUpdate}: Props) 
         />
 
         <TouchableOpacity
-          style={[styles.btn, styles.btnPlus]}
+          style={[styles.stepButton, styles.plusButton]}
           onPress={increment}
-          disabled={loading}>
-          <Text style={styles.btnText}>+</Text>
+          disabled={loading}
+          activeOpacity={0.82}>
+          <Text style={styles.stepText}>+</Text>
         </TouchableOpacity>
       </View>
-
-      {loading && (
-        <ActivityIndicator
-          style={styles.loading}
-          size="small"
-          color="#1890ff"
-        />
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    backgroundColor: '#f0f7ff',
-    borderRadius: 10,
+    backgroundColor: '#ffffff',
+    borderRadius: 8,
     padding: 16,
-    marginVertical: 8,
+    marginTop: 12,
+    borderWidth: 1,
+    borderColor: '#e1e7ef',
+    shadowColor: '#243044',
+    shadowOffset: {width: 0, height: 2},
+    shadowOpacity: 0.06,
+    shadowRadius: 8,
+    elevation: 1,
   },
   header: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    justifyContent: 'space-between',
+    marginBottom: 14,
   },
   label: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#333',
+    color: '#101820',
+    fontSize: 17,
+    fontWeight: '900',
   },
-  casePack: {
-    fontSize: 13,
-    color: '#888',
+  subLabel: {
+    color: '#7c8798',
+    fontSize: 12,
+    fontWeight: '800',
+    marginTop: 3,
   },
   editorRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  btn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    justifyContent: 'center',
+  stepButton: {
+    width: 58,
+    height: 58,
+    borderRadius: 8,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  btnMinus: {
-    backgroundColor: '#ff4d4f',
+  minusButton: {
+    backgroundColor: '#ffefef',
+    borderWidth: 1,
+    borderColor: '#ffc9c9',
   },
-  btnPlus: {
-    backgroundColor: '#52c41a',
+  plusButton: {
+    backgroundColor: '#e7f8ef',
+    borderWidth: 1,
+    borderColor: '#bde8cf',
   },
-  btnText: {
-    color: '#fff',
-    fontSize: 24,
-    fontWeight: '700',
+  stepText: {
+    color: '#101820',
+    fontSize: 28,
+    fontWeight: '900',
   },
   qtyInput: {
-    width: 100,
-    height: 48,
-    borderWidth: 2,
-    borderColor: '#1890ff',
+    width: 126,
+    height: 58,
     borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#1463ff',
+    backgroundColor: '#f8fbff',
+    color: '#1463ff',
     textAlign: 'center',
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#1890ff',
-    marginHorizontal: 16,
-    backgroundColor: '#fff',
-  },
-  loading: {
-    marginTop: 8,
+    fontSize: 26,
+    fontWeight: '900',
+    marginHorizontal: 14,
   },
 });

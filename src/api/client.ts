@@ -1,7 +1,7 @@
 import axios from 'axios';
 import {tokenStorage} from '../storage/tokenStorage';
 
-const API_BASE_URL = 'http://89.34.97.38:8062';
+const API_BASE_URL = 'http://23.27.163.162:8062';
 
 const client = axios.create({
   baseURL: API_BASE_URL,
@@ -15,7 +15,7 @@ const client = axios.create({
 client.interceptors.request.use(async config => {
   const token = await tokenStorage.getToken();
   if (token) {
-    config.headers['token'] = token;
+    config.headers.token = token;
   }
   return config;
 });

@@ -1,5 +1,5 @@
 import client from './client';
-import type {ApiResponse, BoxLabelInfo, BoxLabelLog} from '../types';
+import type {ApiResponse, BoxLabelInfo, BoxLabelLog, TodayBoxStats} from '../types';
 
 export const boxLabelApi = {
   async smartLoad(input: string, area?: string): Promise<BoxLabelInfo> {
@@ -34,6 +34,13 @@ export const boxLabelApi = {
     const response = await client.get<ApiResponse<string>>(
       '/hde/boxlabel/productImage',
       {params: {sku}},
+    );
+    return response.data.data;
+  },
+
+  async getTodayStats(): Promise<TodayBoxStats> {
+    const response = await client.get<ApiResponse<TodayBoxStats>>(
+      '/hde/boxlabel/todayStats',
     );
     return response.data.data;
   },
