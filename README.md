@@ -11,6 +11,23 @@ Android mobile application for warehouse box label scanning and inventory manage
 - **Change History** - View complete audit trail of quantity changes per box
 - **Manual Search** - Search by Box Number, SKU, or UPC when scanning is not available
 
+## WMS-NEW (v1.1)
+
+After login the app opens the **WMS-NEW work board** (counts per job, today's numbers, things that need attention). Every screen is
+built for a PDA with a hardware scanner (the scanner types the code and presses Enter); the **Camera** button is the fallback.
+
+| Tile | What it does | Backend |
+|---|---|---|
+| Find | Scan anything (order, tracking, SKU / UPC / FNSKU, bin, carton LPN, wave, return) and see what it is | `GET /warehouse/home/scan` |
+| Put away | Scan an LPN or product on the dock → suggested bin (pick face, else most stock) → scan the bin | `/warehouse/inbound/putaway/*` |
+| Pick | Choose a wave → bin by bin: scan bin, scan product → confirm the pick. Ticks survive closing the app | `/warehouse/wave/*` |
+| Restock | One task at a time: take the carton, scan the shelf to confirm, or "Carton not there" | `/warehouse/replen/task/*` |
+| Count | One line at a time, recounts first; count twice; blind until the first count | `/warehouse/count/*` |
+| Box labels | The previous inventory / box-label lookup | `/hde/*` |
+
+Code: `src/api/wms.ts`, `src/wms/ui.tsx` (screen shell, scan field, camera), `src/screens/wms/*`, shell in `src/screens/WorkspaceScreen.tsx`.
+Business errors come back as HTTP 200 with `code ≠ 200`; `wmsApi` turns them into exceptions with the server message.
+
 ## Tech Stack
 
 - **React Native 0.84** (TypeScript)

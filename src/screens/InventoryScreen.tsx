@@ -16,6 +16,8 @@ import type {InventoryLookupResult, WarehouseLocation} from '../types';
 
 interface Props {
   onLogout?: () => void;
+  /** back to the WMS-NEW home board */
+  onBack?: () => void;
 }
 
 interface MetricProps {
@@ -109,7 +111,7 @@ function LocationCard({item, maxStock}: LocationCardProps) {
   );
 }
 
-export default function InventoryScreen({onLogout}: Props) {
+export default function InventoryScreen({onLogout, onBack}: Props) {
   const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<InventoryLookupResult | null>(null);
@@ -196,6 +198,11 @@ export default function InventoryScreen({onLogout}: Props) {
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <View style={styles.brandCopy}>
+              {onBack ? (
+                <TouchableOpacity onPress={onBack} hitSlop={12}>
+                  <Text style={styles.backText}>‹ Back</Text>
+                </TouchableOpacity>
+              ) : null}
               <Text style={styles.kicker}>SKUNIVERSES WMS</Text>
               <Text style={styles.title}>Warehouse Inventory</Text>
             </View>
@@ -397,6 +404,12 @@ const styles = StyleSheet.create({
     fontSize: 31,
     fontWeight: '900',
     marginTop: 3,
+  },
+  backText: {
+    color: '#6ee7c8',
+    fontSize: 16,
+    fontWeight: '800',
+    marginBottom: 6,
   },
   logoutButton: {
     width: 86,
